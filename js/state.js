@@ -18,8 +18,29 @@ function uid() { return crypto.randomUUID ? crypto.randomUUID() : Date.now() + '
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 const running = () => state.sessions.find(s => s.end == null);
 const taskTime = t => t.base + state.sessions.filter(s => s.taskId === t.id).reduce((a, s) => a + (s.end ?? Date.now()) - s.start, 0);
-const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const dayOf = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const dayStart = () => dayOf(Date.now());
 const nextDay = ds => { const d = new Date(ds); d.setDate(d.getDate() + 1); return d.getTime(); };   // DST-safe
+const timeLabel = ts => new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/* ---------- end-of-day cutoff ---------- */
+// Running timers stop at the cutoff, and timers can't be started after it (manual entries are still allowed).
+let endOfDay = '18:00';   // "HH:MM", user setting
+try { const v = localStorage.getItem('task-timer-cutoff'); if (/^\d{2}:\d{2}$/.test(v)) endOfDay = v; } catch (e) {}
+const cutoffOn = ds => { const [h, m] = endOfDay.split(':').map(Number); const d = new Date(ds); d.setHours(h, m, 0, 0); return d.getTime(); };
+const isPastCutoff = (now = Date.now()) => now >= cutoffOn(dayOf(now));
+// first cutoff after a session began (covers timers left running overnight or across several days)
+const sessionCutoff = s => { const ds = dayOf(s.start), c = cutoffOn(ds); return c > s.start ? c : cutoffOn(nextDay(ds)); };
+let notice = null;   // message shown on the Timer tab after an automatic stop
+function enforceCutoff(now = Date.now()) {
+  const r = running(); if (!r) return false;
+  const c = sessionCutoff(r); if (now < c) return false;
+  r.end = c; r.auto = true;
+  const t = state.tasks.find(t => t.id === r.taskId);
+  const when = dayOf(c) === dayStart() ? timeLabel(c) : new Date(c).toLocaleDateString([], { weekday: 'long' }) + ' at ' + timeLabel(c);
+  notice = `"${t ? t.name : 'Timer'}" was stopped automatically at ${when} (end of day).`;
+  save(); return true;
+}
 const worksToday = (t, ds = dayStart()) => state.sessions.some(s => s.taskId === t.id && s.start < nextDay(ds) && (s.end ?? Date.now()) > ds);
 const todayTime = (t, ds = dayStart()) => state.sessions.filter(s => s.taskId === t.id).reduce((a, s) => a + Math.max(0, Math.min(s.end ?? Date.now(), nextDay(ds)) - Math.max(s.start, ds)), 0);
 // Delete a task's tracked time inside [from, to); sessions that straddle the range are trimmed, not dropped.
@@ -46,6 +67,7 @@ const $ = id => document.getElementById(id);
 
 function stopAll() { const r = running(); if (r) r.end = Date.now(); }
 function start(id) {
+  if (isPastCutoff()) return;      // no new timers after the end of day
   stopAll();                       // only one timer may run at a time
   timerMode = 'today';             // a started task belongs to today's list
   state.sessions.push({ id: uid(), taskId: id, start: Date.now(), end: null });

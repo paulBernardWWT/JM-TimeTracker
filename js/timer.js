@@ -1,8 +1,9 @@
 // Timer tab: add-a-task form, Today / Totals lists, edit dialog and the live tick.
-let timerMode = 'today', renderedDay = null;
+let timerMode = 'today', renderedDay = null, renderedPast = null;
 
 $('form').addEventListener('submit', e => {
   e.preventDefault();
+  if (isPastCutoff()) return;
   const name = $('name').value.trim();
   if (!name) return;
   let t = state.tasks.find(t => t.name.toLowerCase() === name.toLowerCase());
@@ -36,6 +37,12 @@ $('period').onchange = e => { period = e.target.value; try { localStorage.setIte
 function renderTimer() {
   const r = running(), ds = dayStart(), today = timerMode === 'today';
   renderedDay = ds;
+  const past = isPastCutoff(); renderedPast = past;
+  $('name').disabled = past; $('form').querySelector('button').disabled = past;
+  $('name').placeholder = past ? 'Past end of day: timers are disabled' : 'What are you working on?';
+  $('banner').innerHTML =
+    (notice ? `<div class="notice">${esc(notice)} <button class="ghost" data-dismiss>Dismiss</button></div>` : '') +
+    (past ? `<div class="notice">It's past your end of day (${timeLabel(cutoffOn(ds))}), so timers can't be started. You can still <button class="ghost" data-addmanual>add time manually</button>.</div>` : '');
   $('modeToday').classList.toggle('on', today); $('modeTotals').classList.toggle('on', !today);
   $('periodWrap').hidden = today;
   // Today: tasks with time today. Totals: every task with time in the chosen period, most recently tracked first.
@@ -49,7 +56,7 @@ function renderTimer() {
       <div class="actions">
         ${today ? `<button class="ghost" data-act="edit" data-id="${t.id}" title="Edit name and color">Edit</button>
         <button class="ghost" data-act="del" data-id="${t.id}" title="Delete today's time for this task">✕</button>` : ''}
-        ${live ? `<button class="stop" data-act="stop">Stop</button>` : `<button data-act="${today ? 'start' : 'continue'}" data-id="${t.id}">${today ? 'Start' : 'Continue'}</button>`}
+        ${live ? `<button class="stop" data-act="stop">Stop</button>` : `<button data-act="${today ? 'start' : 'continue'}" data-id="${t.id}" ${past ? 'disabled title="Past end of day"' : ''}>${today ? 'Start' : 'Continue'}</button>`}
       </div></div>`;
   }).join('') : `<div class="empty">${today ? 'Nothing tracked today yet. Type a task name above and press Start.' : 'No time tracked in this period.'}</div>`;
   tick();
@@ -103,6 +110,8 @@ const periodMs = t => {
 // time shown on the timer view: today's time on the Today list, the period total on the Totals list
 const shownMs = t => timerMode === 'today' ? todayTime(t) : periodMs(t);
 function tick() {
+  if (enforceCutoff()) { render(); return; }   // end of day reached: running timer stopped
+  if (view === 'timer' && renderedPast !== null && renderedPast !== isPastCutoff()) { renderTimer(); return; }
   if (renderedDay !== null && renderedDay !== dayStart() && view === 'timer') { renderTimer(); return; }   // date rolled over
   const ds = dayStart();
   let sum = 0;
@@ -116,3 +125,22 @@ function tick() {
   const r = running(), t = r && state.tasks.find(t => t.id === r.taskId);
   document.title = t ? `${fmt(todayTime(t))} · ${t.name}` : 'Task Timer';
 }
+
+/* ---------- end-of-day setting and banner ---------- */
+$('cutoff').value = endOfDay;
+$('cutoff').onchange = e => {
+  const v = e.target.value;
+  if (!/^\d{2}:\d{2}$/.test(v)) { e.target.value = endOfDay; return; }
+  const old = endOfDay; endOfDay = v;
+  const r = running();
+  if (r && Date.now() >= sessionCutoff(r) && !confirm(`This will stop the running timer at ${timeLabel(sessionCutoff(r))}, and the time after that will be dropped. Continue?`)) {
+    endOfDay = old; e.target.value = old; return;
+  }
+  try { localStorage.setItem('task-timer-cutoff', endOfDay); } catch (e) {}
+  enforceCutoff(); render();
+};
+$('banner').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-dismiss')) { notice = null; renderTimer(); }
+  if (b.hasAttribute('data-addmanual')) openAdd(dayStart());
+});

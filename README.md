@@ -6,7 +6,7 @@ A simple time tracker that runs entirely in your browser. Type a task name, star
 
 1. Open `index.html` in any modern browser (Chrome, Edge, Firefox, Safari), or open the hosted link if your team has one.
 2. Type what you're working on in the box at the top and press **Start** (or Enter).
-3. Press **Stop** when you're done. Starting another task stops the current one automatically, because only one timer runs at a time.
+3. Press **Stop** when you're done. Starting another task stops the current one automatically, because only one timer runs at a time. If you forget, the timer stops by itself at your end of day (see below).
 
 Your tasks and time are saved automatically and are still there the next time you open the app.
 
@@ -40,6 +40,15 @@ Shows the total time spent on each task across a longer period, so you can see w
 - A **Total** for the selected period is shown at the bottom.
 - Press **Continue** on any task to start a fresh timer for it. The task moves to the Today view, and its history stays in Totals.
 - Tasks in Totals can't be edited or deleted. To change a task's name, color, or today's time, use the Today view.
+
+### End of day
+
+Set your end of day with the **End of day** time box at the bottom of the Timer tab (the default is 6:00 PM). It protects you from a forgotten timer running overnight.
+
+- **Timers stop automatically:** a running timer stops at your end of day. If the app was closed or the computer was asleep at that time, the timer is stopped at the cutoff the next time you open the app, so the hours after it are never counted. A message tells you which timer was stopped and when. Press **Dismiss** to clear it.
+- **No new timers after the cutoff:** once it's past your end of day, **Start**, **Continue** and the task box at the top are disabled, and a message explains why. They work again the next morning.
+- **Manual entries still work:** press **add time manually** in that message, or the **+** button on the Week tab, to log a block of time with a name, hours and minutes.
+- **Changing the setting:** it applies right away. If a running timer would be stopped by the new time, the app asks you to confirm first, because the time after the cutoff is dropped.
 
 ## The Week tab
 
@@ -77,7 +86,7 @@ The time is added to that day on the Week tab. If the name matches an existing t
 
 - **Stored in your browser:** everything is saved in your browser's local storage on your own computer. Nothing is uploaded or shared.
 - **Separate for each person, browser, and location:** different people, different browsers, and different addresses for the app each have their own separate data. A teammate can't see your tasks, and opening the app from a new address starts empty.
-- **Timers keep counting:** if you close the app while a timer is running, the timer keeps counting real elapsed time. When you reopen the app, it shows the full time.
+- **Timers keep counting:** if you close the app while a timer is running, the timer keeps counting real elapsed time. When you reopen the app, it shows the full time, up to your end of day. A timer left running past the cutoff is stopped at the cutoff.
 - **Clearing browser data erases your history.** There's no backup or export yet, so avoid clearing site data for this app if you want to keep your history.
 
 ## Light and dark mode

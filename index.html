@@ -15,12 +15,14 @@
       <button id="tabWeek">Week</button>
     </div>
   </header>
+  <div class="settings"><span class="help" tabindex="0" role="img" title="A running timer stops automatically at this time, and new timers can't be started after it. You can still add time manually." aria-label="A running timer stops automatically at this time, and new timers can't be started after it. You can still add time manually.">?</span><label class="opt">End of day <input type="time" id="cutoff" value="18:00" required></label></div>
 
   <section id="timerView">
     <form id="form">
       <input id="name" placeholder="What are you working on?" autocomplete="off" maxlength="100" required>
       <button type="submit">Start</button>
     </form>
+    <div id="banner"></div>
     <div class="tabs sub"><button id="modeToday" class="on">Today</button><button id="modeTotals">Totals</button></div>
     <label class="opt period" id="periodWrap" hidden>Period
       <select id="period">

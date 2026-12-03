@@ -12,13 +12,15 @@ $('today').onclick = () => { weekStart = mondayOf(new Date()); renderWeek(); };
 /* ---------- week view ---------- */
 let copyText = [];
 let addDay = null;
-$('cal').addEventListener('click', e => {
-  const b = e.target.closest('[data-add]'); if (!b) return;
-  addDay = +b.dataset.add;
+function openAdd(day) {
+  addDay = day;
   $('addDate').textContent = new Date(addDay).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   $('taskNames').innerHTML = state.tasks.map(t => `<option value="${esc(t.name)}">`).join('');
   $('addName').value = ''; $('addH').value = 0; $('addM').value = 0; $('addM').setCustomValidity('');
   $('addDlg').showModal(); $('addName').focus();
+}
+$('cal').addEventListener('click', e => {
+  const b = e.target.closest('[data-add]'); if (b) openAdd(+b.dataset.add);
 });
 $('addCancel').onclick = () => $('addDlg').close();
 $('addM').oninput = $('addH').oninput = () => $('addM').setCustomValidity('');
